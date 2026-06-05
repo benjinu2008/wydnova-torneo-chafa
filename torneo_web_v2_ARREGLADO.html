@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Torneo Completo</title>
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;background:#0f172a;color:white;margin:20px}
+h1{text-align:center;color:#38bdf8}
+table{width:100%;border-collapse:collapse;background:#1e293b}
+th,td{border:1px solid #334155;padding:6px;text-align:center}
+th{background:#0ea5e9}
+.card{background:#1e293b;padding:12px;margin:10px 0;border-radius:12px;border:1px solid #334155}
+.clasifica{background:#14532d}.eliminado{background:#7f1d1d}
+input{width:45px;border-radius:6px;padding:4px}
+button{background:#0ea5e9;color:white;border:none;padding:10px 14px;border-radius:8px;cursor:pointer}
+h2{margin-top:30px}
+</style></head><body>
+<h1>Torneo Completo</h1>
+<div id="partidos"></div>
+<h2>Tabla</h2>
+<table><thead><tr><th>Pos</th><th>Equipo</th><th>Pts</th><th>PJ</th><th>GF</th><th>GC</th><th>DG</th><th>FP</th></tr></thead><tbody id="tb"></tbody></table>
+<br><button onclick="generarOctavos()">Generar Playoffs</button>
+<div id="playoffs"></div>
+<script>
+const equipos=["LA GORDONETA","beyond","5to 4ta A","Los Descarte","Sowders FC","4°2","Los hamburguesas F.C","3°3 B","F - FUUL","WELMEK FC - EQUIPO 2","3°4","Los Casanova","Nombre a confirmar","6°2","Grido FC","LA MONADA","Los flac","Spormotozoides","3°2 A","El que sigue","3°3 A","WELMEK FC - EQUIPO 1","los pitys","3º1"];
+let partidos=[
+["F1","LA GORDONETA","beyond",1,3],["F1","5to 4ta A","Los Descarte",1,0],["F1","Sowders FC","4°2",3,0],
+["F1","Los hamburguesas F.C","3°3 B",1,0],["F1","F - FUUL","WELMEK FC - EQUIPO 2",3,0],["F1","3°4","Los Casanova",3,0],
+["F1","Nombre a confirmar","6°2",2,0],["F1","Grido FC","LA MONADA","",""],["F1","Los flac","Spormotozoides","",""],
+["F1","3°2 A","El que sigue","",""],["F1","3°3 A","WELMEK FC - EQUIPO 1","",""],["F1","los pitys","3º1",0,3],
+["F2","LA GORDONETA","Los Casanova",4,0],["F2","beyond","LA MONADA",0,1],["F2","Los flac","5to 4ta A",1,2],
+["F2","Los Descarte","Grido FC",1,1],["F2","Sowders FC","Spormotozoides","",""],["F2","4°2","los pitys","",""],
+["F2","Los hamburguesas F.C","El que sigue","",""],["F2","3°3 B","3º1","",""],["F2","F - FUUL","Nombre a confirmar","",""],
+["F2","WELMEK FC - EQUIPO 2","6°2","",""],["F2","3°4","WELMEK FC - EQUIPO 1","",""],["F2","3°3 A","3°2 A","",""]
+];
+let pen={7:[0,1],8:[0,1],9:[0,1],10:[2,1],15:[1,0]};
+let tarjetas={};
+
+function render(){
+let h="<h2>Partidos</h2>";
+partidos.forEach((p,i)=>{
+h+=`<div class=card><b>${p[0]}</b> ${p[1]} vs ${p[2]}<br>
+Goles <input value="${p[3]}" onchange="cg(${i},3,this.value)"> - <input value="${p[4]}" onchange="cg(${i},4,this.value)"><br>
+Penales <input value="${pen[i]?.[0]??''}" onchange="cp(${i},0,this.value)"> - <input value="${pen[i]?.[1]??''}" onchange="cp(${i},1,this.value)"><br>
+🟨 Amarillas <input value="${tarjetas[i]?.ya??0}" onchange="ct(${i},'ya',this.value)"> - <input value="${tarjetas[i]?.yb??0}" onchange="ct(${i},'yb',this.value)"><br>
+🟥 Rojas <input value="${tarjetas[i]?.ra??0}" onchange="ct(${i},'ra',this.value)"> - <input value="${tarjetas[i]?.rb??0}" onchange="ct(${i},'rb',this.value)"></div>`;
+});
+document.getElementById("partidos").innerHTML=h;
+calc();
+}
+function cg(i,j,v){partidos[i][j]=v===""?"":Number(v);save();calc()}
+function cp(i,j,v){if(!pen[i])pen[i]=["",""]; pen[i][j]=v===""?"":Number(v); save(); calc();}
+function ct(i,c,v){if(!tarjetas[i])tarjetas[i]={ya:0,yb:0,ra:0,rb:0}; tarjetas[i][c]=v===""?0:Number(v); save(); calc();}
+function save(){localStorage.setItem("torneoFull",JSON.stringify({partidos,pen,tarjetas}));}
+function calc(){
+let t={}; equipos.forEach(e=>t[e]={e,pts:0,pj:0,gf:0,gc:0,fp:0});
+partidos.forEach((m,i)=>{
+let ta=tarjetas[i]||{};
+t[m[1]].fp+=(ta.ya||0)+(ta.ra||0)*3;
+t[m[2]].fp+=(ta.yb||0)+(ta.rb||0)*3;
+if(m[3]!==""&&m[4]!==""){
+t[m[1]].pj++;t[m[2]].pj++;
+t[m[1]].gf+=+m[3];t[m[1]].gc+=+m[4];
+t[m[2]].gf+=+m[4];t[m[2]].gc+=+m[3];
+if(+m[3]>+m[4])t[m[1]].pts+=3;
+else if(+m[4]>+m[3])t[m[2]].pts+=3;
+else if(pen[i]){ if(+pen[i][0]>+pen[i][1]) t[m[1]].pts+=3; else t[m[2]].pts+=3; }
+}else if(pen[i]){
+t[m[1]].pj++;t[m[2]].pj++;
+if(+pen[i][0]>+pen[i][1]) t[m[1]].pts+=3; else t[m[2]].pts+=3;
+}
+});
+let o=Object.values(t).sort((a,b)=>(b.pts-a.pts)||((b.gf-b.gc)-(a.gf-a.gc))||(b.gf-a.gf)||(a.fp-b.fp)||(a.gc-b.gc));
+window.clasif=o;
+tb.innerHTML="";
+o.forEach((e,i)=>tb.innerHTML+=`<tr class="${i<16?'clasifica':'eliminado'}"><td>${i+1}</td><td>${e.e}</td><td>${e.pts}</td><td>${e.pj}</td><td>${e.gf}</td><td>${e.gc}</td><td>${e.gf-e.gc}</td><td>${e.fp}</td></tr>`);
+}
+function todosCompletos(){
+return partidos.every((m,i)=>((m[3]!==""&&m[4]!=="") || pen[i]));
+}
+function generarOctavos(){
+if(!todosCompletos()){alert("Debes cargar resultado o penales en TODOS los partidos antes de generar playoffs.");return;}
+let h="<h2>Octavos</h2>";
+for(let i=0;i<8;i++){
+let a=clasif[i].e,b=clasif[15-i].e;
+h+=`<div class=card>${a} vs ${b}<br>
+Goles <input id=o${i}a> - <input id=o${i}b>
+<br>Penales <input id=op${i}a> - <input id=op${i}b>
+<button onclick="ganador(${i},'${a}','${b}')">Guardar</button>
+<span id=w${i}></span></div>`;
+}
+h+="<button onclick='genCuartos()'>Generar Cuartos</button><div id='cuartos'></div><div id='semi'></div><div id='final'></div>";
+document.getElementById("playoffs").innerHTML=h;
+}
+let oct=[];
+function ganador(i,a,b){
+let g1=+document.getElementById("o"+i+"a").value||0,g2=+document.getElementById("o"+i+"b").value||0;
+oct[i]=g1>g2?a:g2>g1?b:((+document.getElementById("op"+i+"a").value||0)>(+document.getElementById("op"+i+"b").value||0)?a:b);
+document.getElementById("w"+i).innerHTML=" Ganador: <b>"+oct[i]+"</b>";
+}
+function genCuartos(){
+if(oct.filter(Boolean).length<8){alert("Completa octavos");return;}
+let h="<h2>Cuartos</h2>";
+for(let i=0;i<4;i++)h+=`<div class=card>${oct[i*2]} vs ${oct[i*2+1]}</div>`;
+document.getElementById("cuartos").innerHTML=h;
+}
+let s=localStorage.getItem("torneoFull"); if(s){let d=JSON.parse(s); partidos=d.partidos; pen=d.pen||{}; tarjetas=d.tarjetas||{};}
+render();
+</script></body></html>
